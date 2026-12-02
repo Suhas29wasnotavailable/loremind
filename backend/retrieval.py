@@ -29,6 +29,7 @@ from rank_bm25 import BM25Okapi
 
 from backend import config
 from backend.corpus import Chunk, load_chunks, tokenize
+from backend.grounding import load_vocabulary, unknown_names
 
 log = logging.getLogger("loremind.retrieval")
 
@@ -56,6 +57,9 @@ class Retriever:
             raise RuntimeError(f"no chunks parsed from {config.LORE_PATH}")
 
         log.info("loaded %d chunks from %s", len(self.chunks), config.LORE_PATH)
+
+        # Every word in the archive, for the entity grounding check.
+        self.vocabulary = load_vocabulary(config.LORE_PATH)
 
         # BM25 over the identical chunk list the vector store holds.
         self._bm25 = BM25Okapi([tokenize(c.text) for c in self.chunks])
@@ -241,6 +245,12 @@ class Retriever:
 
         best = ranked[0][1]
         grounded = best >= config.GROUNDING_MIN_SCORE
+        # The reranker cannot tell "about something in the archive" from "about something like it":
+        # a question about a character the archive never names still retrieves on-topic passages.
+        unknown = unknown_names(query, self.vocabulary) if config.ENTITY_GROUNDING else []
+        if grounded and unknown:
+            log.info("refusing: query names %s, which the archive never mentions", unknown)
+            grounded = False
 
         # Drop passages the reranker considers irrelevant so one good hit is not
         # diluted by five bad ones, but keep the bar lower than the grounding

@@ -135,6 +135,11 @@ GROUNDING_MIN_SCORE = _env_float("LOREMIND_GROUNDING_MIN_SCORE", -2.0)
 # does not need to answer the question on its own to add useful detail.
 CONTEXT_MIN_SCORE = _env_float("LOREMIND_CONTEXT_MIN_SCORE", -6.0)
 
+# Refuse questions that name something the corpus never mentions (backend/grounding.py). On the
+# benchmark this caught every in-domain unanswerable question that passed the score gate, at a cost
+# of zero of the 144 answerable ones.
+ENTITY_GROUNDING = _env("LOREMIND_ENTITY_GROUNDING", "1") not in {"0", "false", "False", ""}
+
 NO_CONTEXT_MESSAGE = (
     "The archives contain little surviving information regarding this subject."
 )

@@ -26,3 +26,6 @@ qdrant_storage/
 
 # OS
 .DS_Store
+
+# evaluation run logs
+eval/*.log

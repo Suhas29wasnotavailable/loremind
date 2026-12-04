@@ -1,5 +1,7 @@
 # LoreMind
 
+[![tests](https://github.com/Suhas29wasnotavailable/loremind/actions/workflows/tests.yml/badge.svg)](https://github.com/Suhas29wasnotavailable/loremind/actions/workflows/tests.yml)
+
 A Star Wars lore engine: hybrid retrieval (dense + BM25, cross-encoder reranked)
 over a curated corpus, answered in the voice of a galactic archive and rendered
 as an opening crawl.
@@ -251,6 +253,9 @@ python test_providers.py    # Groq path against a mock, no API key needed
 python calibrate.py         # grounding-threshold separation report
 python test_grounding.py    # tokenizer and entity-gate checks, no models needed
 ```
+
+`test_grounding.py` and `test_providers.py` run in CI on every push (`.github/workflows/tests.yml`).
+They need no models, no vector store and no API key.
 
 `test_providers.py` matters because the deployed configuration uses Groq while
 local development uses Ollama — without it, a bug in the Groq client would only

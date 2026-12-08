@@ -1,0 +1,7 @@
+# What the offline test suite needs: the API layer plus pytest. No models, no
+# vector store, no API key -- retrieval is imported lazily and never loaded.
+fastapi==0.136.3
+uvicorn[standard]==0.48.0
+pydantic==2.13.4
+httpx==0.28.1
+pytest==8.4.2

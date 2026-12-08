@@ -27,7 +27,9 @@ qdrant_storage/
 # Dev-only helpers
 calibrate.py
 regression_test.py
-test_providers.py
+requirements-dev.txt
+pytest.ini
+tests/
 mock_groq.py
 compare_backends.py
 bench_rerankers.py

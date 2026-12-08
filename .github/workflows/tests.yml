@@ -1,25 +1,53 @@
 name: tests
 
-# The checks that need no models, no vector store and no API key: the tokenizer and entity-grounding
-# gate, and the Groq generation path against a local mock. They run in seconds, so every push and
-# pull request gets them. The retrieval benchmark and regression_test.py need the models and a
-# running server, and stay local.
+# The offline suite: chunking, tokenizer, entity grounding, rate limiter, the HTTP layer with the
+# RAG pipeline stubbed, and the Groq client against a local mock. No models, vector store or API
+# key, so it runs in seconds on every push and pull request. The retrieval benchmark and
+# regression_test.py need the models and a running server, and stay local.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  offline:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install what the offline tests import
-        run: pip install fastapi==0.136.3 "uvicorn[standard]==0.48.0" pydantic==2.13.4 httpx==0.28.1
-      - name: Tokenizer and entity grounding
-        run: python test_grounding.py
-      - name: Groq provider against a mock
-        run: python test_providers.py
+      - run: pip install ruff==0.14.0
+      - name: Ruff (errors only)
+        run: ruff check --select E9,F --extend-exclude backend/experiments backend tests mock_groq.py
+
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest --junitxml=pytest-${{ matrix.python-version }}.xml
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-${{ matrix.python-version }}
+          path: pytest-${{ matrix.python-version }}.xml

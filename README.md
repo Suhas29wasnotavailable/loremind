@@ -126,6 +126,36 @@ The Space's root `README.md` must carry the YAML front-matter from
 | `LOREMIND_TRUST_PROXY_HEADERS` | `0` | `1` behind Spaces/Fly/Render, so rate limiting sees the real client IP rather than the proxy's |
 | `LOREMIND_TRUSTED_PROXY_HOPS` | `1` | the number of proxies that append to `X-Forwarded-For`. Check `/whoami` after deploying — if `source` is not `cf-connecting-ip`, this must match reality or the limiter attributes requests to the wrong address |
 | `LOREMIND_RATE_LIMIT_PER_MINUTE` | `12` | lower if the Groq free quota is a concern |
+| `LOREMIND_METRICS_TOKEN` | empty (open) | a secret, so `/metrics` needs `Authorization: Bearer <token>` |
+
+## Observability
+
+**Metrics.** `GET /metrics` serves Prometheus text. Alongside request rate, latency and status per
+route template, it tracks the failures a RAG service has that never show up as an HTTP error:
+
+| Metric | Why it is there |
+|---|---|
+| `loremind_queries_total{outcome}` | answered / refused / llm_error / error / rate_limited / cancelled. A refusal rate that creeps up means the corpus, index or gate changed |
+| `loremind_refusals_total{reason}` | which gate refused: reranker `score`, unknown `entity`, or `no_candidates` |
+| `loremind_rerank_best_score` | the distribution the grounding gate thresholds. Calibration put answerable questions at 2.5..9.7 and unanswerable ones at −6.7..−11.2; scores drifting into that gap are the early warning that the threshold has stopped separating them |
+| `loremind_time_to_first_token_seconds` | the latency a user actually perceives on a streamed answer. Request duration is measured to the last byte and hides it |
+| `loremind_retrieval_seconds`, `loremind_generation_seconds` | where a slow answer spent its time |
+| `loremind_inflight_queries`, `loremind_generated_chunks_total` | saturation against `LOREMIND_MAX_CONCURRENT`, and provider throughput |
+| `loremind_build_info` | provider and model names, to line a regression up with a config change |
+
+Route labels are path templates, so unknown paths can't create new series, and scrapes of `/metrics`
+aren't counted.
+
+**Logs.** With `LOREMIND_LOG_FORMAT=json` (the container default), each line is one JSON object.
+Every line logged while handling a request carries its `request_id`, including lines logged from
+inside the streamed body. The id is taken from `X-Request-ID` if the caller sent a plain one, minted
+otherwise, and returned in the response header. Each request also gets an access line with `route`,
+`status` and `duration_ms`, and each query an `outcome` line. Query text is logged only truncated,
+and client addresses aren't logged at all.
+
+```bash
+curl -s localhost:8000/metrics | grep loremind_queries_total
+```
 
 ## Design notes
 
@@ -250,7 +280,7 @@ reason correctness and refusal counts are the headline numbers.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                      # 57 offline tests, under 2 seconds
+pytest                      # 75 offline tests, under 2 seconds
 ```
 
 The pytest suite needs no models, no vector store and no API key, and runs in CI on every push and
@@ -262,6 +292,7 @@ pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff e
 | `tests/test_grounding.py` | entity-gate name extraction, plurals, known vs. unknown names on the real corpus |
 | `tests/test_ratelimit.py` | token bucket burst, refill, cap and LRU eviction, on a fake clock |
 | `tests/test_api.py` | SSE framing, query validation, 413/422/429 paths, X-Forwarded-For anti-spoofing |
+| `tests/test_observability.py` | `/metrics` content and auth, outcome/TTFT counters, label cardinality, request ids through streamed bodies, the JSON log format |
 | `tests/test_llm_groq.py` | the Groq client against `mock_groq.py`: streaming quirks, bad key, unreachable host |
 
 The Groq tests matter because the deployed configuration uses Groq while local development uses

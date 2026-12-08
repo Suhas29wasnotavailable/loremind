@@ -202,5 +202,10 @@ CLIENT_IP_HEADER = _env("LOREMIND_CLIENT_IP_HEADER", "cf-connecting-ip").lower()
 # Comma-separated list, or "*" to allow any origin.
 CORS_ORIGINS = [o.strip() for o in _env("LOREMIND_CORS_ORIGINS", "*").split(",") if o.strip()]
 
+# Prometheus metrics at /metrics. They reveal traffic volume and refusal rates, not queries or
+# addresses; set a token to keep even that private on a public deployment.
+METRICS_ENABLED = _env("LOREMIND_METRICS_ENABLED", "1") not in {"0", "false", "False", ""}
+METRICS_TOKEN = _env("LOREMIND_METRICS_TOKEN", "")
+
 FRONTEND_DIR = Path(_env("LOREMIND_FRONTEND_DIR", str(PROJECT_DIR / "frontend")))
 SERVE_FRONTEND = _env("LOREMIND_SERVE_FRONTEND", "1") not in {"0", "false", "False", ""}

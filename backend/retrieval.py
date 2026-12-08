@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 import numpy as np
 from fastembed import TextEmbedding
@@ -27,7 +28,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 from rank_bm25 import BM25Okapi
 
-from backend import config
+from backend import config, observability as obs
 from backend.corpus import Chunk, load_chunks, tokenize
 from backend.grounding import load_vocabulary, unknown_names
 
@@ -193,6 +194,7 @@ class Retriever:
         """
         # The ONNX sessions and BM25 are not documented as thread-safe and this
         # is CPU-bound anyway; serialise to keep memory and latency stable.
+        started = time.perf_counter()
         with self._lock:
             dense_rank: dict[int, int] = {}
             bm25_rank: dict[int, int] = {}
@@ -217,6 +219,7 @@ class Retriever:
                     bm25_rank.setdefault(int(idx), len(bm25_rank))
 
             if not dense_rank and not bm25_rank:
+                obs.REFUSALS.labels("no_candidates").inc()
                 return "", [], False
 
             # Fuse the two rankings with RRF and rerank only the strongest few.
@@ -243,13 +246,18 @@ class Retriever:
                 reverse=True,
             )[: config.FINAL_TOP_K]
 
+        obs.RETRIEVAL_LATENCY.observe(time.perf_counter() - started)
         best = ranked[0][1]
+        obs.BEST_SCORE.observe(best)
         grounded = best >= config.GROUNDING_MIN_SCORE
+        if not grounded:
+            obs.REFUSALS.labels("score").inc()
         # The reranker cannot tell "about something in the archive" from "about something like it":
         # a question about a character the archive never names still retrieves on-topic passages.
         unknown = unknown_names(query, self.vocabulary) if config.ENTITY_GROUNDING else []
         if grounded and unknown:
             log.info("refusing: query names %s, which the archive never mentions", unknown)
+            obs.REFUSALS.labels("entity").inc()
             grounded = False
 
         # Drop passages the reranker considers irrelevant so one good hit is not

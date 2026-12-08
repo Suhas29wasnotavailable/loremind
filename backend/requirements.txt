@@ -21,3 +21,6 @@ fastembed==0.8.0
 rank-bm25==0.2.2              # lexical half of hybrid retrieval
 qdrant-client==1.18.0         # vector store (embedded mode needs no server)
 numpy==2.4.6
+
+# --- observability ---
+prometheus-client==0.23.1     # /metrics

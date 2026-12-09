@@ -1,5 +1,7 @@
 # LoreMind
 
+[![tests](https://github.com/Suhas29wasnotavailable/loremind/actions/workflows/tests.yml/badge.svg)](https://github.com/Suhas29wasnotavailable/loremind/actions/workflows/tests.yml)
+
 A Star Wars lore engine: hybrid retrieval (dense + BM25, cross-encoder reranked)
 over a curated corpus, answered in the voice of a galactic archive and rendered
 as an opening crawl.
@@ -28,7 +30,8 @@ backend/
   data/              starwars_lore.txt
 calibrate.py         choose the grounding threshold from data
 compare_backends.py  torch-vs-ONNX equivalence check
-regression_test.py   asserts the audited failures stay fixed
+regression_test.py   asserts the audited failures stay fixed (needs the server)
+tests/               pytest suite, offline; runs in CI
 render.yaml          Render Blueprint for one-click deploy
 ```
 
@@ -246,12 +249,28 @@ reason correctness and refusal counts are the headline numbers.
 ## Tests
 
 ```bash
-python regression_test.py   # 19 checks; needs the server running
-python test_providers.py    # Groq path against a mock, no API key needed
-python calibrate.py         # grounding-threshold separation report
-python test_grounding.py    # tokenizer and entity-gate checks, no models needed
+pip install -r requirements-dev.txt
+pytest                      # 57 offline tests, under 2 seconds
 ```
 
-`test_providers.py` matters because the deployed configuration uses Groq while
-local development uses Ollama — without it, a bug in the Groq client would only
-appear in production.
+The pytest suite needs no models, no vector store and no API key, and runs in CI on every push and
+pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff error check):
+
+| File | Covers |
+|------|--------|
+| `tests/test_corpus.py` | banner handling, sliding-window chunking, the BM25 tokenizer |
+| `tests/test_grounding.py` | entity-gate name extraction, plurals, known vs. unknown names on the real corpus |
+| `tests/test_ratelimit.py` | token bucket burst, refill, cap and LRU eviction, on a fake clock |
+| `tests/test_api.py` | SSE framing, query validation, 413/422/429 paths, X-Forwarded-For anti-spoofing |
+| `tests/test_llm_groq.py` | the Groq client against `mock_groq.py`: streaming quirks, bad key, unreachable host |
+
+The Groq tests matter because the deployed configuration uses Groq while local development uses
+Ollama — without them, a bug in the Groq client would only appear in production. The API tests
+pin the proxy-header fix: reintroducing the left-most-entry read fails three of them.
+
+The checks that need the real models stay as scripts:
+
+```bash
+python regression_test.py   # 19 checks; needs the server running
+python calibrate.py         # grounding-threshold separation report
+```

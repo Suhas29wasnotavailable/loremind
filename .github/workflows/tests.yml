@@ -1,0 +1,53 @@
+name: tests
+
+# The offline suite: chunking, tokenizer, entity grounding, rate limiter, the HTTP layer with the
+# RAG pipeline stubbed, and the Groq client against a local mock. No models, vector store or API
+# key, so it runs in seconds on every push and pull request. The retrieval benchmark and
+# regression_test.py need the models and a running server, and stay local.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.14.0
+      - name: Ruff (errors only)
+        run: ruff check --select E9,F --extend-exclude backend/experiments backend tests mock_groq.py
+
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest --junitxml=pytest-${{ matrix.python-version }}.xml
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-${{ matrix.python-version }}
+          path: pytest-${{ matrix.python-version }}.xml

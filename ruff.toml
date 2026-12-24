@@ -1,0 +1,6 @@
+# One lint configuration for CI, pre-commit and editors. E9 and F (syntax errors, undefined names,
+# unused imports and variables) catch real bugs without a style debate; widen deliberately.
+extend-exclude = ["venv", "backend/venv", "backend/experiments", "backend/notebooks"]
+
+[lint]
+select = ["E9", "F"]

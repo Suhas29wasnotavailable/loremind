@@ -26,8 +26,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ruff==0.14.0
-      - name: Ruff (errors only)
-        run: ruff check --select E9,F --extend-exclude backend/experiments backend tests mock_groq.py
+      - name: Ruff (ruff.toml)
+        run: ruff check .  # settings in ruff.toml
 
   pytest:
     runs-on: ubuntu-latest

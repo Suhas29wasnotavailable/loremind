@@ -299,6 +299,16 @@ The Groq tests matter because the deployed configuration uses Groq while local d
 Ollama — without them, a bug in the Groq client would only appear in production. The API tests
 pin the proxy-header fix: reintroducing the left-most-entry read fails three of them.
 
+Lint settings live in `ruff.toml`, so CI, editors and the hooks agree. To run the same checks
+before they reach CI:
+
+```bash
+pip install pre-commit && pre-commit install --hook-type pre-commit --hook-type pre-push
+```
+
+Commits run ruff plus whitespace, YAML, merge-marker and private-key checks; pushes run the offline
+suite. The corpus and evaluation data are excluded, since their bytes are data.
+
 The checks that need the real models stay as scripts:
 
 ```bash

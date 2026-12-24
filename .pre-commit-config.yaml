@@ -1,0 +1,32 @@
+# pip install pre-commit && pre-commit install --hook-type pre-commit --hook-type pre-push
+# Commit hooks are the checks CI would fail on; the offline test suite (under a second) runs on push.
+# The corpus, evaluation data and cached LLM outputs are excluded: their bytes are data.
+exclude: '^(backend/data|eval/(data|cache|results)|backend/experiments|backend/notebooks)/'
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.0  # keep in step with the ruff pin in .github/workflows/tests.yml
+    hooks:
+      - id: ruff-check
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest (offline suite)
+        entry: python -m pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

@@ -119,7 +119,6 @@ def main() -> None:
 
     ans = [r for r in rows if r["kind"] == "answerable"]
     una = [r for r in rows if r["kind"] != "answerable"]
-    answered = [r for r in ans if not r["refused"]]
     faith = [r["faithfulness"] for r in rows if r.get("faithfulness") is not None]
     summary = {
         "answerable": len(ans),

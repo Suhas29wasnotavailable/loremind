@@ -6,10 +6,10 @@
 # Transitive dependencies are resolved by pip rather than pinned by hand.
 
 # --- api ---
-fastapi==0.136.3
-uvicorn[standard]==0.48.0
-pydantic==2.13.4
-httpx==0.28.1                 # async streaming client for both LLM providers
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+httpx==0.29.0                 # async streaming client for both LLM providers
 
 # --- retrieval ---
 # fastembed runs the embedding model and the cross-encoder reranker on ONNX
@@ -23,4 +23,4 @@ qdrant-client==1.18.0         # vector store (embedded mode needs no server)
 numpy==2.4.6
 
 # --- observability ---
-prometheus-client==0.23.1     # /metrics
+prometheus-client==0.27.0     # /metrics

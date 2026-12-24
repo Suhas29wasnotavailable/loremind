@@ -1,0 +1,66 @@
+name: docker
+
+# Builds the deployed image and smoke-tests it. The offline pytest suite never loads the models or
+# the index; this is the only CI check that the container actually boots with them baked in.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: loremind:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start the container
+        run: docker run -d --name loremind -p 7860:7860 -e GROQ_API_KEY=ci-placeholder loremind:ci
+
+      - name: Wait for the API and the retriever
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS localhost:7860/api >/dev/null && break
+            sleep 2
+          done
+          curl -fsS localhost:7860/api
+          # The retriever loads in the lifespan hook; its failure is logged, not fatal, so check the log.
+          for i in $(seq 1 60); do
+            docker logs loremind 2>&1 | grep -q '"retriever ready"' && break
+            sleep 2
+          done
+          docker logs loremind 2>&1 | grep -q '"retriever ready"'
+
+      - name: Smoke test
+        run: |
+          set -o pipefail
+          # The index baked at build time is used as is, not rebuilt.
+          curl -fsS localhost:7860/health | tee health.json
+          python3 -c "import json; h=json.load(open('health.json')); assert h['index']['ok'], h"
+          # Frontend, metrics and request ids are served by the same process.
+          curl -fsS localhost:7860/ | grep -qi '<html'
+          curl -fsS localhost:7860/metrics | grep -q '^loremind_build_info'
+          test "$(curl -fsS -o /dev/null -D - -H 'X-Request-ID: ci-smoke' localhost:7860/api | tr -d '\r' | awk -F': ' 'tolower($1)=="x-request-id"{print $2}')" = ci-smoke
+          # Logs are structured JSON in the container.
+          docker logs loremind 2>&1 | grep '"request_id": "ci-smoke"' | python3 -c "import json,sys; [json.loads(l) for l in sys.stdin]"
+
+      - name: Container logs
+        if: always()
+        run: docker logs loremind 2>&1 | tail -50

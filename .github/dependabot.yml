@@ -1,0 +1,36 @@
+# Weekly dependency updates, grouped so each ecosystem arrives as one reviewable PR. Every PR runs the
+# offline test suite, which covers the API, the Groq client and the rate limiter; retrieval changes
+# (fastembed, qdrant-client, numpy) still need `python regression_test.py` against a running server.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      retrieval:
+        patterns: ["fastembed", "qdrant-client", "rank-bm25", "numpy"]
+      api:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The base image pins the Python the deployed container runs.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

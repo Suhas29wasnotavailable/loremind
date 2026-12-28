@@ -1,8 +1,9 @@
-# What the offline test suite needs: the API layer plus pytest. No models, no
-# vector store, no API key -- retrieval is imported lazily and never loaded.
+# What the offline test suite needs: the API layer, numpy and pytest. No models, no
+# vector store, no API key -- retrieval runs against fakes and the models are never loaded.
 fastapi==0.136.3
 uvicorn[standard]==0.48.0
 pydantic==2.13.4
 httpx==0.28.1
 prometheus-client==0.23.1
+numpy==2.4.6                  # retrieval.py is tested with fake models, but real arrays
 pytest==8.4.2

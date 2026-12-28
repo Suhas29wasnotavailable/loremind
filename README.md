@@ -280,7 +280,7 @@ reason correctness and refusal counts are the headline numbers.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                      # 75 offline tests, under 2 seconds
+pytest                      # 84 offline tests, under 2 seconds
 ```
 
 The pytest suite needs no models, no vector store and no API key, and runs in CI on every push and
@@ -292,6 +292,7 @@ pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff e
 | `tests/test_grounding.py` | entity-gate name extraction, plurals, known vs. unknown names on the real corpus |
 | `tests/test_ratelimit.py` | token bucket burst, refill, cap and LRU eviction, on a fake clock |
 | `tests/test_api.py` | SSE framing, query validation, 413/422/429 paths, X-Forwarded-For anti-spoofing |
+| `tests/test_retrieval.py` | `retrieve()` against fake models: RRF fusion and agreement, the reranker shortlist cut, the score and entity gates, context filtering, refusal-reason and latency metrics |
 | `tests/test_observability.py` | `/metrics` content and auth, outcome/TTFT counters, label cardinality, request ids through streamed bodies, the JSON log format |
 | `tests/test_llm_groq.py` | the Groq client against `mock_groq.py`: streaming quirks, bad key, unreachable host |
 

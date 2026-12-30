@@ -280,7 +280,7 @@ reason correctness and refusal counts are the headline numbers.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                      # 84 offline tests, under 2 seconds
+pytest                      # 100 offline tests, under 2 seconds
 ```
 
 The pytest suite needs no models, no vector store and no API key, and runs in CI on every push and
@@ -295,6 +295,7 @@ pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff e
 | `tests/test_retrieval.py` | `retrieve()` against fake models: RRF fusion and agreement, the reranker shortlist cut, the score and entity gates, context filtering, refusal-reason and latency metrics |
 | `tests/test_observability.py` | `/metrics` content and auth, outcome/TTFT counters, label cardinality, request ids through streamed bodies, the JSON log format |
 | `tests/test_llm_groq.py` | the Groq client against `mock_groq.py`: streaming quirks, bad key, unreachable host |
+| `tests/test_llm_ollama.py` | the Ollama client via `httpx.MockTransport`, provider switch, health probes, and the pipeline skipping generation for ungrounded queries |
 
 The Groq tests matter because the deployed configuration uses Groq while local development uses
 Ollama — without them, a bug in the Groq client would only appear in production. The API tests

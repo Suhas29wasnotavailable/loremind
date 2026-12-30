@@ -286,7 +286,7 @@ pytest --cov                # with coverage; fails below the floor in .coverager
 
 The pytest suite needs no models, no vector store and no API key, and runs in CI on every push and
 pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff error check). CI also measures line and branch coverage
-and fails below 77% (78% when the gate was added; scripts that need the real models are omitted).
+and fails below 77% (77.9% when the gate was added; scripts that need the real models are omitted).
 The per-file report is on each run's summary page:
 
 | File | Covers |

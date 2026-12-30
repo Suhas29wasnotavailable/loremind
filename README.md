@@ -281,10 +281,13 @@ reason correctness and refusal counts are the headline numbers.
 ```bash
 pip install -r requirements-dev.txt
 pytest                      # 100 offline tests, under 2 seconds
+pytest --cov                # with coverage; fails below the floor in .coveragerc
 ```
 
 The pytest suite needs no models, no vector store and no API key, and runs in CI on every push and
-pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff error check):
+pull request (`.github/workflows/tests.yml`, Python 3.11 and 3.12, plus a Ruff error check). CI also measures line and branch coverage
+and fails below 80% (about 83% when the gate was added; scripts that need the real models are omitted).
+The per-file report is on each run's summary page:
 
 | File | Covers |
 |------|--------|

@@ -29,3 +29,5 @@ qdrant_storage/
 
 # evaluation run logs
 eval/*.log
+.coverage
+coverage.xml

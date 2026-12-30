@@ -1,0 +1,19 @@
+# Coverage for the offline suite. CI fails if it drops below fail_under.
+[run]
+source = backend
+branch = true
+omit =
+    # Scripts that need the real models or a running Ollama; they have no offline path to test.
+    backend/ingest.py
+    backend/generation/test_ollama.py
+    backend/experiments/*
+    backend/notebooks/*
+
+[report]
+show_missing = true
+skip_covered = true
+# 84.6% line + branch on macOS when the gate was added; CI on Linux reads ~1.5 points lower.
+# Raise it as coverage grows, never lower it.
+fail_under = 80
+exclude_also =
+    if __name__ == .__main__.:

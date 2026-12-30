@@ -1,10 +1,14 @@
 # LoreMind
 
+[![live demo](https://img.shields.io/badge/live_demo-loremind.onrender.com-e3b341)](https://loremind.onrender.com)
 [![tests](https://github.com/Suhas29wasnotavailable/loremind/actions/workflows/tests.yml/badge.svg)](https://github.com/Suhas29wasnotavailable/loremind/actions/workflows/tests.yml)
 
 A Star Wars lore engine: hybrid retrieval (dense + BM25, cross-encoder reranked)
 over a curated corpus, answered in the voice of a galactic archive and rendered
 as an opening crawl.
+
+**[▶ Try it live](https://loremind.onrender.com)**: ask a question about Star Wars lore. It runs on Render's
+free tier, so the first request after a quiet spell takes about 30 seconds while the server wakes up.
 
 **Measured, not asserted.** A 178-question benchmark ([`eval/`](eval/)) scores
 ten retrieval designs and the full answer pipeline:

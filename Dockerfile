@@ -4,7 +4,7 @@
 # (the embedding model is 33M params, the reranker 22M), and generation is
 # delegated to Groq's free tier. Fits comfortably in a 512MB free tier.
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

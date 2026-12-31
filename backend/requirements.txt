@@ -17,10 +17,10 @@ httpx==0.28.1                 # async streaming client for both LLM providers
 # of the deployed image. Same model weights, and verified equivalent: query
 # embeddings agree to cosine 0.999998 and reranker logits to three decimals
 # (compare_backends.py). Also from the Qdrant authors, so it pairs naturally.
-fastembed==0.8.0
+fastembed==0.10.0
 rank-bm25==0.2.2              # lexical half of hybrid retrieval
-qdrant-client==1.18.0         # vector store (embedded mode needs no server)
-numpy==2.4.6
+qdrant-client==1.21.0         # vector store (embedded mode needs no server)
+numpy==2.5.5
 
 # --- observability ---
 prometheus-client==0.23.1     # /metrics

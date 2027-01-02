@@ -120,6 +120,49 @@ def test_oversized_body_is_refused_before_parsing(client):
     assert response.status_code == 413
 
 
+def test_oversized_chunked_body_is_refused_without_reading_it_all(client):
+    # A chunked upload has no Content-Length, so checking the header alone let it through.
+    response = client.post("/query", content=iter([b"x" * 1024] * 1000),
+                           headers={"content-type": "application/json"})
+    assert response.status_code == 413
+
+
+def test_body_limit_stops_reading_a_chunked_body_at_the_limit():
+    import asyncio
+
+    received, sent, app_called = [], [], []
+
+    async def receive():
+        received.append(1)
+        return {"type": "http.request", "body": b"x" * 1024, "more_body": True}
+
+    async def send(message):
+        sent.append(message)
+
+    async def app(scope, receive, send):
+        app_called.append(1)
+
+    scope = {"type": "http", "method": "POST", "path": "/query", "headers": []}
+    asyncio.run(main.BodyLimitMiddleware(app)(scope, receive, send))
+    assert sent[0]["status"] == 413
+    assert not app_called
+    assert len(received) <= main._MAX_BODY_BYTES // 1024 + 1
+
+
+def test_a_small_chunked_body_still_reaches_the_app(client, monkeypatch):
+    seen = []
+
+    async def answer(query):
+        seen.append(query)
+        return None, [], "fallback"
+
+    monkeypatch.setattr(main, "answer", answer)
+    response = client.post("/query", content=iter([b'{"query": "Who is ', b'Yoda?"}']),
+                           headers={"content-type": "application/json"})
+    assert response.status_code == 200
+    assert seen == ["Who is Yoda?"]
+
+
 def test_rate_limit_returns_429_with_retry_after(client, monkeypatch):
     stub_answer(monkeypatch, fallback="no")
     monkeypatch.setattr(main, "_limiter", RateLimiter(per_minute=6, burst=2))

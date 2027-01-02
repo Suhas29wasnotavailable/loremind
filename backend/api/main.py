@@ -64,20 +64,67 @@ app.add_middleware(
 
 
 # Pydantic's max_length rejects an over-long query, but only after the whole
-# body has been read into memory. Refusing on Content-Length first means a large
-# upload cannot cost us the allocation at all.
+# body has been read into memory. Refusing before that means a large upload
+# cannot cost us the allocation at all.
 _MAX_BODY_BYTES = config.MAX_QUERY_CHARS * 8 + 2048
 
 
-@app.middleware("http")
-async def limit_body_size(request, call_next):
-    declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > _MAX_BODY_BYTES:
-        return JSONResponse(
+class BodyLimitMiddleware:
+    """Refuse bodies over ``_MAX_BODY_BYTES`` with 413 before the app reads them.
+
+    Checking Content-Length alone is not enough: a chunked upload has no
+    Content-Length, and used to be read into memory in full. Such a body is read
+    here chunk by chunk, stopping as soon as it passes the limit, and the (small)
+    accepted body is replayed to the app.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        headers = dict(scope.get("headers", []))
+        declared = headers.get(b"content-length", b"").decode("latin-1")
+        if declared.isdigit():
+            if int(declared) > _MAX_BODY_BYTES:
+                return await self._too_large(scope, receive, send)
+            return await self.app(scope, receive, send)
+
+        chunks, size, more = [], 0, True
+        while more:
+            message = await receive()
+            if message["type"] != "http.request":
+                return  # client disconnected before sending the body
+            chunk = message.get("body", b"")
+            size += len(chunk)
+            if size > _MAX_BODY_BYTES:
+                return await self._too_large(scope, receive, send)
+            chunks.append(chunk)
+            more = message.get("more_body", False)
+
+        replayed = False
+
+        async def replay():
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+    @staticmethod
+    async def _too_large(scope, receive, send):
+        response = JSONResponse(
             {"detail": f"request body exceeds {_MAX_BODY_BYTES} bytes"},
             status_code=413,
         )
-    return await call_next(request)
+        await response(scope, receive, send)
+
+
+app.add_middleware(BodyLimitMiddleware)
 
 
 class ObservabilityMiddleware:

@@ -16,6 +16,7 @@ Here the banners become the section label carried on each chunk, and both
 retrieval paths consume the identical chunk list.
 """
 
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -72,6 +73,14 @@ def load_chunks(
     path = path or config.LORE_PATH
     lines_per_chunk = lines_per_chunk or config.CHUNK_LINES
     stride = stride or config.CHUNK_STRIDE
+    if stride > lines_per_chunk:
+        # A stride past the window skips the lines in between: with 4-line chunks and a stride of 6,
+        # 228 of the 739 facts were never indexed, so no question about them could be answered.
+        logging.getLogger(__name__).warning(
+            "chunk stride %d exceeds chunk size %d and would leave lines unindexed; using %d",
+            stride, lines_per_chunk, lines_per_chunk,
+        )
+        stride = lines_per_chunk
 
     raw = Path(path).read_text(encoding="utf-8")
 

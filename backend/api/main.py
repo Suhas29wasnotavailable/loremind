@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 import secrets
@@ -283,10 +284,29 @@ def _client_id(request: Request) -> tuple[str, str]:
     return (request.client.host if request.client else "unknown"), "peer"
 
 
+def _rate_key(client: str) -> str:
+    """The bucket a client identity is rate limited under.
+
+    IPv4 addresses are used as they are. An IPv6 address is reduced to its
+    network (a /64 by default), since one subscriber holds that whole range and
+    could otherwise rotate through it; an IPv4-mapped IPv6 address counts as its
+    IPv4 address.
+    """
+    try:
+        ip = ipaddress.ip_address(client)
+    except ValueError:
+        return client
+    if ip.version == 6:
+        if ip.ipv4_mapped:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{ip}/{config.IPV6_RATE_LIMIT_PREFIX}", strict=False))
+    return client
+
+
 @app.post("/query")
 async def query_loremind(payload: QueryRequest, request: Request):
     client, _ = _client_id(request)
-    allowed, retry_after = _limiter.check(client)
+    allowed, retry_after = _limiter.check(_rate_key(client))
     if not allowed:
         obs.QUERIES.labels("rate_limited").inc()
         return JSONResponse(
@@ -333,6 +353,7 @@ def whoami(request: Request):
     return {
         "client": client,
         "source": source,
+        "rate_limit_key": _rate_key(client),
         "trust_proxy_headers": config.TRUST_PROXY_HEADERS,
         "trusted_proxy_hops": config.TRUSTED_PROXY_HOPS,
         "forwarded_chain_length": len(

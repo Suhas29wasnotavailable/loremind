@@ -210,6 +210,12 @@ TRUST_PROXY_HEADERS = _env("LOREMIND_TRUST_PROXY_HEADERS", "0") not in {"0", "fa
 # allows 5.
 TRUSTED_PROXY_HOPS = _env_int("LOREMIND_TRUSTED_PROXY_HOPS", 1)
 
+# IPv6 clients are rate limited per network of this prefix length, not per
+# address: one subscriber is normally given a whole /64 (2^64 addresses), so
+# keying on the full address let a single client rotate addresses and never be
+# limited.
+IPV6_RATE_LIMIT_PREFIX = min(_env_int("LOREMIND_IPV6_RATE_LIMIT_PREFIX", 64), 128)
+
 # Cloudflare sets this to the real client address and strips any client-supplied
 # copy, so it is preferred over X-Forwarded-For when present. Render serves
 # through Cloudflare, so it normally is.

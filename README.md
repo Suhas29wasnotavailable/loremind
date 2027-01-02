@@ -129,6 +129,7 @@ The Space's root `README.md` must carry the YAML front-matter from
 | `LOREMIND_CORS_ORIGINS` | `*` | your own origin |
 | `LOREMIND_TRUST_PROXY_HEADERS` | `0` | `1` behind Spaces/Fly/Render, so rate limiting sees the real client IP rather than the proxy's |
 | `LOREMIND_TRUSTED_PROXY_HOPS` | `1` | the number of proxies that append to `X-Forwarded-For`. Check `/whoami` after deploying — if `source` is not `cf-connecting-ip`, this must match reality or the limiter attributes requests to the wrong address |
+| `LOREMIND_IPV6_RATE_LIMIT_PREFIX` | `64` | IPv6 clients share one rate-limit bucket per network of this size, since one subscriber normally holds a whole /64. `/whoami` shows the key as `rate_limit_key` |
 | `LOREMIND_RATE_LIMIT_PER_MINUTE` | `12` | lower if the Groq free quota is a concern |
 | `LOREMIND_METRICS_TOKEN` | empty (open) | a secret, so `/metrics` needs `Authorization: Bearer <token>` |
 

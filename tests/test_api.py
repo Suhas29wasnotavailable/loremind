@@ -220,6 +220,32 @@ def test_short_chain_never_falls_back_to_the_left(behind_proxy, monkeypatch):
     assert body["client"] == "2.2.2.2"
 
 
+@pytest.mark.parametrize("client_ip,key", [
+    ("7.7.7.7", "7.7.7.7"),
+    ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+    ("2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"),
+    ("::ffff:7.7.7.7", "7.7.7.7"),
+    ("unknown", "unknown"),
+])
+def test_rate_limit_key(client_ip, key):
+    assert main._rate_key(client_ip) == key
+
+
+def test_rotating_ipv6_addresses_in_one_network_cannot_bypass_the_limiter(behind_proxy, monkeypatch):
+    stub_answer(monkeypatch, fallback="no")
+    monkeypatch.setattr(main, "_limiter", RateLimiter(per_minute=6, burst=2))
+    codes = [
+        behind_proxy.post("/query", json={"query": "Who is Yoda?"},
+                          headers={"cf-connecting-ip": f"2001:db8:1:2::{i:x}"}).status_code
+        for i in range(1, 6)
+    ]
+    assert codes[:2] == [200, 200]
+    assert set(codes[2:]) == {429}
+    other = behind_proxy.post("/query", json={"query": "Who is Yoda?"},
+                              headers={"cf-connecting-ip": "2001:db8:9:9::1"})
+    assert other.status_code == 200, "a different /64 is a different client"
+
+
 def test_rotating_spoofed_header_cannot_bypass_the_limiter(behind_proxy, monkeypatch):
     stub_answer(monkeypatch, fallback="no")
     monkeypatch.setattr(main, "_limiter", RateLimiter(per_minute=6, burst=2))
